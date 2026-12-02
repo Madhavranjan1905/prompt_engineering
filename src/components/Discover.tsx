@@ -5,13 +5,12 @@ import {
   IndianRupee,
   MapPin,
   MessageSquare,
-  PlayCircle,
   Send,
   Search,
   TrendingUp,
 } from 'lucide-react';
-import { CATEGORIES, mediaGradient, gradientOf, type Category, type Post } from '../data';
-import { AuthorLine, CategoryTag, CATEGORY_STYLES, PeerBadge, TrustButtons } from './ui';
+import { CATEGORIES, type Category, type Post } from '../data';
+import { AuthorLine, CategoryTag, CATEGORY_STYLES, MediaPreview, PeerBadge, TrustButtons } from './ui';
 import type { Store } from '../useStore';
 
 type SortKey = 'verified' | 'upvoted' | 'newest' | 'budget';
@@ -192,28 +191,18 @@ export function Discover({ store }: { store: Store }) {
 }
 
 function InsightCard({ post, onOpen }: { post: Post; onOpen: () => void }) {
-  const g = mediaGradient(post.id);
   return (
     <article
       onClick={onOpen}
       className="card group cursor-pointer overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-pop"
     >
-      {/* media placeholder */}
-      <div className={`relative h-40 bg-gradient-to-br ${g} p-4`}>
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,.35),transparent_55%)]" />
-        <div className="relative flex h-full flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="chip bg-white/90 text-ink-800">
-              {post.mediaType === 'Video' ? <PlayCircle size={13} /> : '🖼'}
-              {post.mediaType === 'Video' ? 'Video' : 'Photo'}
-            </span>
-            {post.featured && (
-              <span className="chip bg-amber2-500/95 text-white">★ Featured</span>
-            )}
-          </div>
-          <p className="text-xs font-semibold text-white/95 drop-shadow">{post.mediaCaption}</p>
-        </div>
-      </div>
+      <MediaPreview
+        id={post.id}
+        mediaUrl={post.mediaUrl}
+        mediaType={post.mediaType}
+        mediaCaption={post.mediaCaption}
+        featured={post.featured}
+      />
 
       <div className="p-4">
         <div className="mb-2 flex flex-wrap items-center gap-1.5">
@@ -247,7 +236,6 @@ function InsightCard({ post, onOpen }: { post: Post; onOpen: () => void }) {
 function DetailModal({ post, store, onClose }: { post: Post; store: Store; onClose: () => void }) {
   const [comment, setComment] = useState('');
   const [name, setName] = useState(store.verified ? 'You (ID verified)' : 'You');
-  const g = mediaGradient(post.id);
   const fresh = store.posts.find((p) => p.id === post.id) ?? post;
 
   return (
@@ -256,20 +244,20 @@ function DetailModal({ post, store, onClose }: { post: Post; store: Store; onClo
         onClick={(e) => e.stopPropagation()}
         className="flex max-h-[92vh] w-full max-w-2xl animate-popIn flex-col overflow-hidden rounded-t-3xl bg-white shadow-pop sm:rounded-3xl"
       >
-        <div className={`relative h-36 shrink-0 bg-gradient-to-br ${g} p-5`}>
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_25%,rgba(255,255,255,.35),transparent_55%)]" />
-          <button
-            onClick={onClose}
-            className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-white/90 text-ink-800 transition hover:bg-white"
-          >
-            ✕
-          </button>
-          <div className="relative flex h-full flex-col justify-end gap-2">
-            <span className="chip w-fit bg-white/90 text-ink-800">
-              {fresh.mediaType === 'Video' ? <PlayCircle size={13} /> : '🖼'} {fresh.mediaType} · {fresh.mediaCaption}
-            </span>
-          </div>
-        </div>
+        <MediaPreview
+          id={fresh.id}
+          mediaUrl={fresh.mediaUrl}
+          mediaType={fresh.mediaType}
+          mediaCaption={fresh.mediaCaption}
+          featured={fresh.featured}
+          className="h-36"
+        />
+        <button
+          onClick={onClose}
+          className="absolute right-4 top-4 z-10 grid h-9 w-9 place-items-center rounded-full bg-white/90 text-ink-800 transition hover:bg-white"
+        >
+          ✕
+        </button>
 
         <div className="overflow-y-auto p-5 sm:p-6">
           <div className="mb-3 flex flex-wrap items-center gap-1.5">

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { BedDouble, Gauge, IndianRupee, MapPin, Search, Sun, Users, Wind } from 'lucide-react';
-import { gradientOf, type Listing } from '../data';
-import { FeaturedBadge, Stars } from './ui';
+import { BedDouble, Gauge, IndianRupee, MapPin, Search, Sun, Wind } from 'lucide-react';
+import type { Listing } from '../data';
+import { MediaPreview, FeaturedBadge, Stars } from './ui';
 import type { Store } from '../useStore';
 
 type Occ = 'All' | 'Single' | 'Double' | 'Triple';
@@ -177,18 +177,14 @@ function ScoreFilter({
 function ListingCard({ l }: { l: Listing }) {
   return (
     <article className="card overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-pop">
-      <div className={`relative h-28 bg-gradient-to-br ${gradientOf(l.gradient)} p-4`}>
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_20%,rgba(255,255,255,.35),transparent_55%)]" />
-        <div className="relative flex h-full flex-col justify-between">
-          <div className="flex items-start justify-between gap-2">
-            <span className="chip bg-white/90 text-ink-800">
-              <Users size={12} /> {l.occupancy} · {l.gender}
-            </span>
-            {l.featured && <FeaturedBadge />}
-          </div>
-          <p className="text-[11px] font-semibold text-white/90">{l.zone}</p>
-        </div>
-      </div>
+      <MediaPreview
+        id={l.id}
+        mediaUrl={l.imageUrl}
+        mediaType="Image"
+        mediaCaption={`${l.occupancy} room · ${l.zone}`}
+        featured={l.featured}
+        className="h-28"
+      />
 
       <div className="p-4">
         <h3 className="leading-snug">{l.name}</h3>

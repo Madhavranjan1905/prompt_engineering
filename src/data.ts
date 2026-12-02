@@ -149,7 +149,8 @@ const p = (
   cons: string[],
   tags: string[],
   comments: Comment[],
-  daysAgo: number
+  daysAgo: number,
+  mediaUrl?: string
 ): Post => ({
   id: uid('post'),
   title,
@@ -158,6 +159,7 @@ const p = (
   zone,
   price,
   mediaType,
+  mediaUrl,
   mediaCaption,
   author,
   verifiedAuthor,
@@ -206,7 +208,8 @@ export const INITIAL_POSTS: Post[] = [
       mkComment('Ritika', 'Do they allow coaching-library books in the room? My parents visit next month.', 3),
       mkComment('Aarav', 'Yes bro, nobody checks. Just keep the room clean for visits.', 3),
     ],
-    9
+    9,
+    'https://images.pexels.com/photos/35165103/pexels-photo-35165103/free-photo-of-cozy-rustic-dorm-room-interior-with-bunk-beds.jpeg?auto=compress&cs=tinysrgb&w=800'
   ),
   p(
     'Ganga Sweets & Tiffin — ₹60 unlimited thali for students',
@@ -272,7 +275,8 @@ export const INITIAL_POSTS: Post[] = [
     ['Weekend afternoons get crowded', 'Only 2 power sockets at back row'],
     ['Quiet', 'Wi-Fi'],
     [mkComment('Manav', 'The back-row sockets fit wide chargers, front ones are loose.', 8)],
-    15
+    15,
+    'https://images.pexels.com/photos/8199659/pexels-photo-8199659.jpeg?auto=compress&cs=tinysrgb&w=800'
   ),
   p(
     'Kothrud Diaries Cafe — flat 20% student discount after 6 PM',
@@ -382,7 +386,8 @@ export const INITIAL_POSTS: Post[] = [
     ['Leaves only when full', 'No rides after 10:15 PM'],
     ['Safe Walk'],
     [mkComment('Neha', 'The girls pool has the red-tarp auto, very reliable.', 1)],
-    3
+    3,
+    'https://images.pexels.com/photos/37991386/pexels-photo-37991386/free-photo-of-colorful-auto-rickshaw-in-vibrant-indian-street.jpeg?auto=compress&cs=tinysrgb&w=800'
   ),
   p(
     'JNU-ish Forest Trail & Chandni Chowk study break loop',
@@ -450,7 +455,8 @@ const l = (
   featured: boolean,
   gradient: string,
   tags: string[],
-  daysAgo: number
+  daysAgo: number,
+  imageUrl?: string
 ): Listing => ({
   id: uid('lst'),
   name,
@@ -471,21 +477,22 @@ const l = (
   noiseNote,
   featured,
   gradient,
+  imageUrl,
   tags,
   createdAt: now - daysAgo * DAY,
 });
 
 export const INITIAL_LISTINGS: Listing[] = [
-  l('Shivam Boys PG', 'rajiv-gandhi-nagar', 'Rajiv Gandhi Nagar, Kota', 'Double', 9500, 9500, 'Boys', 3, '95% uptime, stable for late-night lectures', 4, 4, 5, 5, '10 PM (flexible with notice)', 'Optional mess ₹2,800/mo', 'Library-quiet, ideal for droppers', true, 'sky', ['Wi-Fi', 'Quiet', 'Ventilation'], 12),
-  l('Sunrise Girls Hostel', 'rajiv-gandhi-nagar', 'Talwandi, Kota', 'Triple', 6500, 8000, 'Girls', 5, '99% uptime, router on each floor', 3, 3, 4, 5, '9:30 PM (girls-pool drop allowed)', 'Mess included, 3 meals', 'Common-room chatter till 10 PM', false, 'lav', ['Wi-Fi', 'Safe Walk'], 8),
-  l('Anand Residency', 'rajiv-gandhi-nagar', 'Mahaveer Nagar, Kota', 'Single', 12000, 12000, 'Co-ed', 10, '98% uptime, fiber line', 5, 5, 5, 4, 'No curfew', 'Tiffin service tie-up (₹2,400/mo)', 'Pin-drop silence, all singles', true, 'mint', ['Wi-Fi', 'Quiet', 'Ventilation'], 3),
-  l('Nestaway Girls PG', 'koramangala', '5th Block, Bengaluru', 'Double', 14000, 20000, 'Girls', 40, '97% uptime, 40 Mbps real speed', 3, 3, 3, 5, '11 PM', 'Breakfast included', 'Street noise from 5th Block pubs on weekends', false, 'amber', ['Wi-Fi', 'Safe Walk'], 15),
-  l('Beacon House Boys Hostel', 'koramangala', '6th Block, Bengaluru', 'Triple', 10500, 15000, 'Boys', 25, '92% uptime, slows after 9 PM', 4, 4, 2, 4, '11:30 PM', 'No mess, fridge per floor', 'Guitar circle on the terrace some nights', false, 'teal', ['Wi-Fi', 'Ventilation'], 6),
-  l('Karthik Mens PG', 'koramangala', '7th Block, Bengaluru', 'Single', 16500, 25000, 'Boys', 50, '99% uptime, dedicated fiber', 4, 3, 4, 4, 'No curfew', 'Optional mess ₹3,500/mo', 'Quiet but not strict, mix of students & interns', true, 'sky', ['Wi-Fi', 'Quiet'], 2),
-  l('Sai Sidhi Ladies PG', 'kothrud', 'Karve Road, Pune', 'Double', 8200, 8200, 'Girls', 15, '94% uptime', 5, 5, 4, 5, '10:30 PM (inform for late class)', 'Home cooked Maharashtrian, 3 meals', 'Very calm lane, temple bells at 6 AM', false, 'lav', ['Ventilation', 'Safe Walk'], 9),
-  l('Kaveri Hostel for Girls', 'kothrud', 'Kothrud West, Pune', 'Single', 9800, 9800, 'Girls', 20, '96% uptime', 4, 5, 5, 5, '11 PM', 'Mess included, veg', 'Premium-quiet, all singles, serious exam batch', true, 'mint', ['Wi-Fi', 'Quiet', 'Ventilation', 'Safe Walk'], 4),
-  l('Ganesh Boys Lodge', 'kothrud', 'Bavdhan, Pune', 'Triple', 6800, 10000, 'Boys', 8, '85% uptime, fails in monsoon', 3, 2, 2, 3, 'Flexible', 'No food', 'Cricket-watching nights in the common room', false, 'amber', ['Ventilation'], 14),
-  l('GTB Residency', 'north-campus', 'GTB Nagar, Delhi', 'Double', 11000, 15000, 'Co-ed (separate wings)', 12, '93% uptime', 3, 3, 3, 4, '11 PM', 'Tiffin tie-up ₹2,600/mo', 'Metro hum audible on road-facing rooms', false, 'rose', ['Wi-Fi'], 11),
-  l('Maurice Nagar Womans PG', 'north-campus', 'Maurice Nagar, Delhi', 'Double', 12500, 18000, 'Girls', 18, '95% uptime', 4, 4, 4, 5, '10:30 PM (late entry slips available)', 'Breakfast + dinner included', 'Very strict quiet hours from 9 PM', true, 'teal', ['Wi-Fi', 'Quiet', 'Safe Walk'], 7),
-  l('Vidya Vihar Boys PG', 'north-campus', 'Roop Nagar, Delhi', 'Triple', 8800, 12000, 'Boys', 6, '88% uptime, ok for browsing not streaming', 2, 2, 3, 4, '11 PM', 'Mess optional ₹2,900/mo', 'Room coolers recommended in May–June', false, 'slate', ['Late-Night Food'], 16),
+  l('Shivam Boys PG', 'rajiv-gandhi-nagar', 'Rajiv Gandhi Nagar, Kota', 'Double', 9500, 9500, 'Boys', 3, '95% uptime, stable for late-night lectures', 4, 4, 5, 5, '10 PM (flexible with notice)', 'Optional mess ₹2,800/mo', 'Library-quiet, ideal for droppers', true, 'sky', ['Wi-Fi', 'Quiet', 'Ventilation'], 12, 'https://images.pexels.com/photos/35165103/pexels-photo-35165103/free-photo-of-cozy-rustic-dorm-room-interior-with-bunk-beds.jpeg?auto=compress&cs=tinysrgb&w=800'),
+  l('Sunrise Girls Hostel', 'rajiv-gandhi-nagar', 'Talwandi, Kota', 'Triple', 6500, 8000, 'Girls', 5, '99% uptime, router on each floor', 3, 3, 4, 5, '9:30 PM (girls-pool drop allowed)', 'Mess included, 3 meals', 'Common-room chatter till 10 PM', false, 'lav', ['Wi-Fi', 'Safe Walk'], 8, 'https://images.pexels.com/photos/4907208/pexels-photo-4907208.jpeg?auto=compress&cs=tinysrgb&w=800'),
+  l('Anand Residency', 'rajiv-gandhi-nagar', 'Mahaveer Nagar, Kota', 'Single', 12000, 12000, 'Co-ed', 10, '98% uptime, fiber line', 5, 5, 5, 4, 'No curfew', 'Tiffin service tie-up (₹2,400/mo)', 'Pin-drop silence, all singles', true, 'mint', ['Wi-Fi', 'Quiet', 'Ventilation'], 3, 'https://images.pexels.com/photos/5158462/pexels-photo-5158462.jpeg?auto=compress&cs=tinysrgb&w=800'),
+  l('Nestaway Girls PG', 'koramangala', '5th Block, Bengaluru', 'Double', 14000, 20000, 'Girls', 40, '97% uptime, 40 Mbps real speed', 3, 3, 3, 5, '11 PM', 'Breakfast included', 'Street noise from 5th Block pubs on weekends', false, 'amber', ['Wi-Fi', 'Safe Walk'], 15, 'https://images.pexels.com/photos/4907208/pexels-photo-4907208.jpeg?auto=compress&cs=tinysrgb&w=800'),
+  l('Beacon House Boys Hostel', 'koramangala', '6th Block, Bengaluru', 'Triple', 10500, 15000, 'Boys', 25, '92% uptime, slows after 9 PM', 4, 4, 2, 4, '11:30 PM', 'No mess, fridge per floor', 'Guitar circle on the terrace some nights', false, 'teal', ['Wi-Fi', 'Ventilation'], 6, 'https://images.pexels.com/photos/35165103/pexels-photo-35165103/free-photo-of-cozy-rustic-dorm-room-interior-with-bunk-beds.jpeg?auto=compress&cs=tinysrgb&w=800'),
+  l('Karthik Mens PG', 'koramangala', '7th Block, Bengaluru', 'Single', 16500, 25000, 'Boys', 50, '99% uptime, dedicated fiber', 4, 3, 4, 4, 'No curfew', 'Optional mess ₹3,500/mo', 'Quiet but not strict, mix of students & interns', true, 'sky', ['Wi-Fi', 'Quiet'], 2, 'https://images.pexels.com/photos/5158462/pexels-photo-5158462.jpeg?auto=compress&cs=tinysrgb&w=800'),
+  l('Sai Sidhi Ladies PG', 'kothrud', 'Karve Road, Pune', 'Double', 8200, 8200, 'Girls', 15, '94% uptime', 5, 5, 4, 5, '10:30 PM (inform for late class)', 'Home cooked Maharashtrian, 3 meals', 'Very calm lane, temple bells at 6 AM', false, 'lav', ['Ventilation', 'Safe Walk'], 9, 'https://images.pexels.com/photos/4907208/pexels-photo-4907208.jpeg?auto=compress&cs=tinysrgb&w=800'),
+  l('Kaveri Hostel for Girls', 'kothrud', 'Kothrud West, Pune', 'Single', 9800, 9800, 'Girls', 20, '96% uptime', 4, 5, 5, 5, '11 PM', 'Mess included, veg', 'Premium-quiet, all singles, serious exam batch', true, 'mint', ['Wi-Fi', 'Quiet', 'Ventilation', 'Safe Walk'], 4, 'https://images.pexels.com/photos/35165103/pexels-photo-35165103/free-photo-of-cozy-rustic-dorm-room-interior-with-bunk-beds.jpeg?auto=compress&cs=tinysrgb&w=800'),
+  l('Ganesh Boys Lodge', 'kothrud', 'Bavdhan, Pune', 'Triple', 6800, 10000, 'Boys', 8, '85% uptime, fails in monsoon', 3, 2, 2, 3, 'Flexible', 'No food', 'Cricket-watching nights in the common room', false, 'amber', ['Ventilation'], 14, 'https://images.pexels.com/photos/35165103/pexels-photo-35165103/free-photo-of-cozy-rustic-dorm-room-interior-with-bunk-beds.jpeg?auto=compress&cs=tinysrgb&w=800'),
+  l('GTB Residency', 'north-campus', 'GTB Nagar, Delhi', 'Double', 11000, 15000, 'Co-ed (separate wings)', 12, '93% uptime', 3, 3, 3, 4, '11 PM', 'Tiffin tie-up ₹2,600/mo', 'Metro hum audible on road-facing rooms', false, 'rose', ['Wi-Fi'], 11, 'https://images.pexels.com/photos/4907208/pexels-photo-4907208.jpeg?auto=compress&cs=tinysrgb&w=800'),
+  l('Maurice Nagar Womans PG', 'north-campus', 'Maurice Nagar, Delhi', 'Double', 12500, 18000, 'Girls', 18, '95% uptime', 4, 4, 4, 5, '10:30 PM (late entry slips available)', 'Breakfast + dinner included', 'Very strict quiet hours from 9 PM', true, 'teal', ['Wi-Fi', 'Quiet', 'Safe Walk'], 7, 'https://images.pexels.com/photos/5158462/pexels-photo-5158462.jpeg?auto=compress&cs=tinysrgb&w=800'),
+  l('Vidya Vihar Boys PG', 'north-campus', 'Roop Nagar, Delhi', 'Triple', 8800, 12000, 'Boys', 6, '88% uptime, ok for browsing not streaming', 2, 2, 3, 4, '11 PM', 'Mess optional ₹2,900/mo', 'Room coolers recommended in May–June', false, 'slate', ['Late-Night Food'], 16, 'https://images.pexels.com/photos/35165103/pexels-photo-35165103/free-photo-of-cozy-rustic-dorm-room-interior-with-bunk-beds.jpeg?auto=compress&cs=tinysrgb&w=800'),
 ];

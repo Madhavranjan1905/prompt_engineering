@@ -1,5 +1,5 @@
-import { BadgeCheck, ShieldCheck, ThumbsDown, ThumbsUp, TriangleAlert } from 'lucide-react';
-import type { Category } from '../data';
+import { BadgeCheck, Image as ImageIcon, PlayCircle, ShieldCheck, ThumbsDown, ThumbsUp, TriangleAlert } from 'lucide-react';
+import { mediaGradient, type Category, type Post } from '../data';
 
 export const CATEGORY_STYLES: Record<Category, string> = {
   'PGs & Hostels': 'bg-brand-100 text-brand-700',
@@ -94,5 +94,47 @@ export function Stars({ value, className = '' }: { value: number; className?: st
         </span>
       ))}
     </span>
+  );
+}
+
+export function MediaPreview({
+  id,
+  mediaUrl,
+  mediaType,
+  mediaCaption,
+  featured,
+  className = 'h-40',
+}: {
+  id: string;
+  mediaUrl?: string;
+  mediaType: 'Image' | 'Video';
+  mediaCaption: string;
+  featured?: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={`relative shrink-0 overflow-hidden bg-gradient-to-br ${mediaGradient(id)} ${className}`}>
+      {mediaUrl ? (
+        <img
+          src={mediaUrl}
+          alt={mediaCaption}
+          loading="lazy"
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+        />
+      ) : (
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,.35),transparent_55%)]" />
+      )}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/10" />
+      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3">
+        <span className="chip bg-white/90 text-ink-800">
+          {mediaType === 'Video' ? <PlayCircle size={13} /> : <ImageIcon size={13} />}
+          {mediaType === 'Video' ? 'Video' : 'Photo'}
+        </span>
+        {featured && <span className="chip bg-amber2-500/95 text-white">★ Featured</span>}
+      </div>
+      <p className="absolute inset-x-0 bottom-10 truncate px-3 text-xs font-semibold text-white drop-shadow">
+        {mediaCaption}
+      </p>
+    </div>
   );
 }
