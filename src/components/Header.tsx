@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { GraduationCap, MapPin, Send } from 'lucide-react';
-import { CAMPUSES, type CampusId } from '../data';
+import { GraduationCap, MapPin } from 'lucide-react';
+import type { Campus } from '../types';
 
 export function Header({
+  campuses,
   campusId,
   onCampus,
   verified,
@@ -11,8 +12,9 @@ export function Header({
   onView,
   pendingCount,
 }: {
-  campusId: CampusId;
-  onCampus: (c: CampusId) => void;
+  campuses: Campus[];
+  campusId: string;
+  onCampus: (c: string) => void;
   verified: boolean;
   onVerified: (v: boolean) => void;
   view: View;
@@ -20,7 +22,7 @@ export function Header({
   pendingCount: number;
 }) {
   const [open, setOpen] = useState(false);
-  const campus = CAMPUSES.find((c) => c.id === campusId)!;
+  const campus = campuses.find((c) => c.id === campusId) ?? campuses[0];
 
   const tabs: { id: View; label: string }[] = [
     { id: 'discover', label: 'Discover' },
@@ -38,7 +40,7 @@ export function Header({
               <GraduationCap size={22} />
             </span>
             <span className="leading-tight">
-              <span className="block font-display text-lg font-800 font-extrabold tracking-tight">
+              <span className="block font-display text-lg font-extrabold tracking-tight">
                 Uni<span className="text-brand-600">-Local</span>
               </span>
               <span className="hidden text-[11px] font-semibold text-ink-400 sm:block">
@@ -48,52 +50,52 @@ export function Header({
           </button>
 
           <div className="flex items-center gap-2">
-            {/* Campus switcher */}
-            <div className="relative">
-              <button
-                onClick={() => setOpen((o) => !o)}
-                className="flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-left transition hover:border-brand-400"
-              >
-                <MapPin size={16} className="text-brand-600" />
-                <span className="leading-tight">
-                  <span className="block text-[10px] font-bold uppercase tracking-wider text-ink-400">
-                    Campus zone
+            {campus && (
+              <div className="relative">
+                <button
+                  onClick={() => setOpen((o) => !o)}
+                  className="flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-left transition hover:border-brand-400"
+                >
+                  <MapPin size={16} className="text-brand-600" />
+                  <span className="leading-tight">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-ink-400">
+                      Campus zone
+                    </span>
+                    <span className="block text-sm font-bold">{campus.name}</span>
                   </span>
-                  <span className="block text-sm font-bold">{campus.name}</span>
-                </span>
-                <span className="text-xs text-ink-400">▾</span>
-              </button>
-              {open && (
-                <>
-                  <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-                  <div className="absolute right-0 z-50 mt-2 w-72 animate-popIn overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-pop">
-                    {CAMPUSES.map((c) => (
-                      <button
-                        key={c.id}
-                        onClick={() => {
-                          onCampus(c.id);
-                          setOpen(false);
-                        }}
-                        className={`flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-brand-50 ${
-                          c.id === campusId ? 'bg-brand-50/70' : ''
-                        }`}
-                      >
-                        <MapPin size={16} className={c.id === campusId ? 'mt-0.5 text-brand-600' : 'mt-0.5 text-ink-400'} />
-                        <span>
-                          <span className="flex items-center gap-2 text-sm font-bold">
-                            {c.name}
-                            <span className="chip bg-slate-100 text-ink-500">{c.city}</span>
+                  <span className="text-xs text-ink-400">▾</span>
+                </button>
+                {open && (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+                    <div className="absolute right-0 z-50 mt-2 w-72 animate-popIn overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-pop">
+                      {campuses.map((c) => (
+                        <button
+                          key={c.id}
+                          onClick={() => {
+                            onCampus(c.id);
+                            setOpen(false);
+                          }}
+                          className={`flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-brand-50 ${
+                            c.id === campusId ? 'bg-brand-50/70' : ''
+                          }`}
+                        >
+                          <MapPin size={16} className={c.id === campusId ? 'mt-0.5 text-brand-600' : 'mt-0.5 text-ink-400'} />
+                          <span>
+                            <span className="flex items-center gap-2 text-sm font-bold">
+                              {c.name}
+                              <span className="chip bg-slate-100 text-ink-500">{c.city}</span>
+                            </span>
+                            <span className="mt-0.5 block text-xs text-ink-400">{c.blurb}</span>
                           </span>
-                          <span className="mt-0.5 block text-xs text-ink-400">{c.blurb}</span>
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
 
-            {/* Student verification toggle */}
             <button
               onClick={() => onVerified(!verified)}
               className={`hidden items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold transition sm:flex ${
@@ -118,7 +120,6 @@ export function Header({
           </div>
         </div>
 
-        {/* Tabs */}
         <nav className="no-scrollbar flex items-center gap-1 overflow-x-auto pb-2">
           {tabs.map((t) => (
             <button

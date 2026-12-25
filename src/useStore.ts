@@ -1,106 +1,328 @@
 import { useCallback, useEffect, useState } from 'react';
-import { INITIAL_LISTINGS, INITIAL_POSTS, type CampusId, type Listing, type Post } from './data';
+import { supabase } from './lib/supabase';
+import type { Campus, Comment, Listing, Post, VendorService, VendorPlan } from './types';
+import type { Category } from './data';
 
-const KEY = 'uni-local-state-v1';
+type DBPost = {
+  id: string;
+  title: string;
+  category: string;
+  campus_id: string;
+  zone: string;
+  price: string;
+  media_type: string;
+  media_url: string | null;
+  media_caption: string;
+  author: string;
+  verified_author: boolean;
+  peer_verified: boolean;
+  pending: boolean;
+  upvotes: number;
+  helpful: number;
+  outdated: number;
+  featured: boolean | null;
+  notes: string;
+  pros: string[];
+  cons: string[];
+  tags: string[];
+  created_at: string;
+};
 
-interface Persisted {
-  posts: Post[];
-  listings: Listing[];
-  verified: boolean;
-  campusId: CampusId;
-}
+type DBListing = {
+  id: string;
+  name: string;
+  campus_id: string;
+  zone: string;
+  occupancy: string;
+  rent: number;
+  deposit: number;
+  gender: string;
+  wifi_mbps: number;
+  wifi_uptime: string;
+  ventilation: number;
+  daylight: number;
+  quiet: number;
+  safety: number;
+  curfew: string;
+  food: string;
+  noise_note: string;
+  featured: boolean;
+  image_url: string | null;
+  gradient: string;
+  tags: string[];
+  created_at: string;
+};
 
-function load(): Persisted {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Persisted;
-      if (Array.isArray(parsed.posts) && Array.isArray(parsed.listings)) return parsed;
-    }
-  } catch {
-    // fall through to fresh seed
-  }
-  return {
-    posts: INITIAL_POSTS,
-    listings: INITIAL_LISTINGS,
-    verified: false,
-    campusId: 'rajiv-gandhi-nagar',
-  };
-}
+type DBCampus = { id: string; name: string; city: string; blurb: string; sort_order: number };
+type DBVendor = {
+  id: string;
+  business_name: string;
+  business_type: string;
+  campus_id: string;
+  zone: string;
+  offer_title: string;
+  offer_detail: string;
+  contact: string;
+  plan: string;
+  status: string;
+  created_at: string;
+};
+
+export const mapPost = (r: DBPost, comments: Comment[] = []): Post => ({
+  id: r.id,
+  title: r.title,
+  category: r.category as Category,
+  campusId: r.campus_id,
+  zone: r.zone,
+  price: r.price,
+  mediaType: r.media_type === 'Video' ? 'Video' : 'Image',
+  mediaUrl: r.media_url,
+  mediaCaption: r.media_caption,
+  author: r.author,
+  verifiedAuthor: r.verified_author,
+  peerVerified: r.peer_verified,
+  pending: r.pending,
+  upvotes: r.upvotes,
+  helpful: r.helpful,
+  outdated: r.outdated,
+  featured: r.featured ?? undefined,
+  notes: r.notes,
+  pros: r.pros ?? [],
+  cons: r.cons ?? [],
+  tags: r.tags ?? [],
+  createdAt: new Date(r.created_at).getTime(),
+  comments,
+});
+
+export const mapListing = (r: DBListing): Listing => ({
+  id: r.id,
+  name: r.name,
+  campusId: r.campus_id,
+  zone: r.zone,
+  occupancy: r.occupancy as Listing['occupancy'],
+  rent: r.rent,
+  deposit: r.deposit,
+  gender: r.gender,
+  wifiMbps: r.wifi_mbps,
+  wifiUptime: r.wifi_uptime,
+  ventilation: r.ventilation,
+  daylight: r.daylight,
+  quiet: r.quiet,
+  safety: r.safety,
+  curfew: r.curfew,
+  food: r.food,
+  noiseNote: r.noise_note,
+  featured: r.featured,
+  imageUrl: r.image_url,
+  gradient: r.gradient,
+  tags: r.tags ?? [],
+  createdAt: new Date(r.created_at).getTime(),
+});
+
+const mapVendor = (r: DBVendor): VendorService => ({
+  id: r.id,
+  businessName: r.business_name,
+  businessType: r.business_type,
+  campusId: r.campus_id,
+  zone: r.zone,
+  offerTitle: r.offer_title,
+  offerDetail: r.offer_detail,
+  contact: r.contact,
+  plan: r.plan as VendorPlan,
+  status: r.status === 'approved' ? 'approved' : 'pending',
+  createdAt: new Date(r.created_at).getTime(),
+});
 
 export function useStore() {
-  const [state, setState] = useState<Persisted>(load);
+  const [campuses, setCampuses] = useState<Campus[]>([]);
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [vendors, setVendors] = useState<VendorService[]>([]);
+  const [verified, setVerified] = useState(false);
+  const [campusId, setCampusId] = useState<string>('rajiv-gandhi-nagar');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    setError(null);
+    const [campusesRes, postsRes, commentsRes, listingsRes, vendorsRes] = await Promise.all([
+      supabase.from('campuses').select('*').order('sort_order'),
+      supabase.from('posts').select('*').order('created_at', { ascending: false }),
+      supabase.from('post_comments').select('*').order('created_at'),
+      supabase.from('listings').select('*').order('created_at', { ascending: false }),
+      supabase.from('vendor_services').select('*').order('created_at', { ascending: false }),
+    ]);
+
+    for (const res of [campusesRes, postsRes, commentsRes, listingsRes, vendorsRes]) {
+      if (res.error) {
+        setError(res.error.message);
+        setLoading(false);
+        return;
+      }
+    }
+
+    const commentsByPost = new Map<string, Comment[]>();
+    for (const row of commentsRes.data as { id: string; post_id: string; author: string; text: string; created_at: string }[]) {
+      const list = commentsByPost.get(row.post_id) ?? [];
+      list.push({ id: row.id, author: row.author, text: row.text, createdAt: new Date(row.created_at).getTime() });
+      commentsByPost.set(row.post_id, list);
+    }
+
+    const mappedCampuses: Campus[] = (campusesRes.data as DBCampus[]).map((c) => ({
+      id: c.id, name: c.name, city: c.city, blurb: c.blurb,
+    }));
+
+    setCampuses(mappedCampuses);
+    setPosts((postsRes.data as DBPost[]).map((p) => mapPost(p, commentsByPost.get(p.id) ?? [])));
+    setListings((listingsRes.data as DBListing[]).map(mapListing));
+    setVendors((vendorsRes.data as DBVendor[]).map(mapVendor));
+    setLoading(false);
+  }, []);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(state));
-    } catch {
-      // storage full / unavailable — app still works in memory
-    }
-  }, [state]);
+    refresh();
+  }, [refresh]);
 
-  const addPost = useCallback((post: Post) => {
-    setState((s) => ({ ...s, posts: [post, ...s.posts] }));
+  useEffect(() => {
+    if (!campuses.length || campuses.some((c) => c.id === campusId)) return;
+    setCampusId(campuses[0].id);
+  }, [campuses, campusId]);
+
+  const addPost = useCallback(async (post: Omit<Post, 'id' | 'createdAt' | 'comments'>) => {
+    const { data, error: err } = await supabase
+      .from('posts')
+      .insert({
+        title: post.title,
+        category: post.category,
+        campus_id: post.campusId,
+        zone: post.zone,
+        price: post.price,
+        media_type: post.mediaType,
+        media_url: post.mediaUrl || null,
+        media_caption: post.mediaCaption,
+        author: post.author,
+        verified_author: post.verifiedAuthor,
+        peer_verified: post.peerVerified,
+        pending: post.pending,
+        notes: post.notes,
+        pros: post.pros,
+        cons: post.cons,
+        tags: post.tags,
+      })
+      .select()
+      .single();
+    if (err) { setError(err.message); return null; }
+    const mapped = mapPost(data as DBPost, []);
+    setPosts((prev) => [mapped, ...prev]);
+    return mapped;
   }, []);
 
-  const upvote = useCallback((id: string) => {
-    setState((s) => ({ ...s, posts: s.posts.map((p) => (p.id === id ? { ...p, upvotes: p.upvotes + 1 } : p)) }));
+  const vote = useCallback(async (
+    id: string,
+    field: 'upvotes' | 'helpful' | 'outdated',
+  ) => {
+    setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, [field]: p[field] + 1 } : p)));
+    const { error: err } = await supabase.rpc('increment_post_counter', { p_id: id, p_field: field });
+    if (err) setError(err.message);
   }, []);
 
-  const markHelpful = useCallback((id: string) => {
-    setState((s) => ({ ...s, posts: s.posts.map((p) => (p.id === id ? { ...p, helpful: p.helpful + 1 } : p)) }));
+  const verifyPost = useCallback(async (id: string) => {
+    setPosts((prev) => prev.map((p) => (p.id === id && p.pending ? { ...p, pending: false, peerVerified: true, upvotes: p.upvotes + 1 } : p)));
+    const { error: err } = await supabase
+      .from('posts')
+      .update({ pending: false, peer_verified: true })
+      .eq('id', id)
+      .select();
+    if (err) setError(err.message);
   }, []);
 
-  const markOutdated = useCallback((id: string) => {
-    setState((s) => ({ ...s, posts: s.posts.map((p) => (p.id === id ? { ...p, outdated: p.outdated + 1 } : p)) }));
+  const addComment = useCallback(async (postId: string, author: string, text: string) => {
+    const { data, error: err } = await supabase
+      .from('post_comments')
+      .insert({ post_id: postId, author, text })
+      .select()
+      .single();
+    if (err) { setError(err.message); return; }
+    const row = data as { id: string; author: string; text: string; created_at: string };
+    setPosts((prev) => prev.map((p) => (p.id === postId ? {
+      ...p,
+      comments: [...p.comments, { id: row.id, author: row.author, text: row.text, createdAt: new Date(row.created_at).getTime() }],
+    } : p)));
   }, []);
 
-  const verifyPost = useCallback((id: string) => {
-    setState((s) => ({
-      ...s,
-      posts: s.posts.map((p) =>
-        p.id === id && p.pending
-          ? { ...p, pending: false, peerVerified: true, upvotes: p.upvotes + 1 }
-          : p
-      ),
-    }));
+  const addListing = useCallback(async (input: {
+    name: string; campusId: string; zone: string; occupancy: 'Single' | 'Double' | 'Triple';
+    rent: number; deposit: number; gender: string; wifiMbps: number; wifiUptime: string;
+    ventilation: number; daylight: number; quiet: number; safety: number;
+    curfew: string; food: string; noiseNote: string; imageUrl?: string; tags: string[];
+  }) => {
+    const { data, error: err } = await supabase
+      .from('listings')
+      .insert({
+        name: input.name,
+        campus_id: input.campusId,
+        zone: input.zone,
+        occupancy: input.occupancy,
+        rent: input.rent,
+        deposit: input.deposit,
+        gender: input.gender,
+        wifi_mbps: input.wifiMbps,
+        wifi_uptime: input.wifiUptime,
+        ventilation: input.ventilation,
+        daylight: input.daylight,
+        quiet: input.quiet,
+        safety: input.safety,
+        curfew: input.curfew,
+        food: input.food,
+        noise_note: input.noiseNote,
+        image_url: input.imageUrl || null,
+        tags: input.tags,
+        gradient: 'sky',
+      })
+      .select()
+      .single();
+    if (err) { setError(err.message); return null; }
+    const mapped = mapListing(data as DBListing);
+    setListings((prev) => [mapped, ...prev]);
+    return mapped;
   }, []);
 
-  const addComment = useCallback((id: string, author: string, text: string) => {
-    setState((s) => ({
-      ...s,
-      posts: s.posts.map((p) =>
-        p.id === id
-          ? { ...p, comments: [...p.comments, { id: `c_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, author, text, createdAt: Date.now() }] }
-          : p
-      ),
-    }));
+  const addVendorService = useCallback(async (input: {
+    businessName: string; businessType: string; campusId: string; zone: string;
+    offerTitle: string; offerDetail: string; contact: string; plan: VendorPlan;
+  }) => {
+    const { data, error: err } = await supabase
+      .from('vendor_services')
+      .insert({
+        business_name: input.businessName,
+        business_type: input.businessType,
+        campus_id: input.campusId,
+        zone: input.zone,
+        offer_title: input.offerTitle,
+        offer_detail: input.offerDetail,
+        contact: input.contact,
+        plan: input.plan,
+        status: 'pending',
+      })
+      .select()
+      .single();
+    if (err) { setError(err.message); return null; }
+    const mapped = mapVendor(data as DBVendor);
+    setVendors((prev) => [mapped, ...prev]);
+    return mapped;
   }, []);
 
-  const setVerified = useCallback((verified: boolean) => {
-    setState((s) => ({ ...s, verified }));
-  }, []);
-
-  const setCampus = useCallback((campusId: CampusId) => {
-    setState((s) => ({ ...s, campusId }));
-  }, []);
-
-  const resetDemo = useCallback(() => {
-    localStorage.removeItem(KEY);
-    setState({ posts: INITIAL_POSTS, listings: INITIAL_LISTINGS, verified: false, campusId: 'rajiv-gandhi-nagar' });
+  const approveVendorService = useCallback(async (id: string) => {
+    setVendors((prev) => prev.map((v) => (v.id === id ? { ...v, status: 'approved' as const } : v)));
+    const { error: err } = await supabase.from('vendor_services').update({ status: 'approved' }).eq('id', id);
+    if (err) setError(err.message);
   }, []);
 
   return {
-    ...state,
-    addPost,
-    upvote,
-    markHelpful,
-    markOutdated,
-    verifyPost,
-    addComment,
-    setVerified,
-    setCampus,
-    resetDemo,
+    campuses, posts, listings, vendors, verified, campusId, loading, error,
+    setVerified, setCampusId, refresh,
+    addPost, vote, verifyPost, addComment,
+    addListing, addVendorService, approveVendorService,
   };
 }
 

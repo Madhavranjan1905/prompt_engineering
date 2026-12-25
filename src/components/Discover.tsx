@@ -9,7 +9,8 @@ import {
   Search,
   TrendingUp,
 } from 'lucide-react';
-import { CATEGORIES, type Category, type Post } from '../data';
+import { CATEGORIES, type Category } from '../data';
+import type { Post } from '../types';
 import { AuthorLine, CategoryTag, CATEGORY_STYLES, MediaPreview, PeerBadge, TrustButtons } from './ui';
 import type { Store } from '../useStore';
 
@@ -320,8 +321,8 @@ function DetailModal({ post, store, onClose }: { post: Post; store: Store; onClo
             <TrustButtons
               helpful={fresh.helpful}
               outdated={fresh.outdated}
-              onHelpful={() => store.markHelpful(fresh.id)}
-              onOutdated={() => store.markOutdated(fresh.id)}
+              onHelpful={() => store.vote(fresh.id, 'helpful')}
+              onOutdated={() => store.vote(fresh.id, 'outdated')}
             />
             {fresh.outdated >= 5 && (
               <p className="mt-2 text-xs font-semibold text-rose2-500">
