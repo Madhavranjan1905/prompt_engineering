@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './lib/supabase';
-import type { Campus, Comment, Listing, Post, VendorService, VendorPlan } from './types';
+import type { Campus, College, Listing, Post, VendorService, VendorPlan } from './types';
 import type { Category } from './data';
 
 type DBPost = {
@@ -54,6 +54,7 @@ type DBListing = {
 };
 
 type DBCampus = { id: string; name: string; city: string; blurb: string; sort_order: number };
+type DBCollege = { id: string; campus_id: string; name: string; kind: string; nearby_note: string };
 type DBVendor = {
   id: string;
   business_name: string;
@@ -135,6 +136,7 @@ const mapVendor = (r: DBVendor): VendorService => ({
 
 export function useStore() {
   const [campuses, setCampuses] = useState<Campus[]>([]);
+  const [colleges, setColleges] = useState<College[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
   const [listings, setListings] = useState<Listing[]>([]);
   const [vendors, setVendors] = useState<VendorService[]>([]);
@@ -145,15 +147,16 @@ export function useStore() {
 
   const refresh = useCallback(async () => {
     setError(null);
-    const [campusesRes, postsRes, commentsRes, listingsRes, vendorsRes] = await Promise.all([
+    const [campusesRes, collegesRes, postsRes, commentsRes, listingsRes, vendorsRes] = await Promise.all([
       supabase.from('campuses').select('*').order('sort_order'),
+      supabase.from('colleges').select('*').order('sort_order'),
       supabase.from('posts').select('*').order('created_at', { ascending: false }),
       supabase.from('post_comments').select('*').order('created_at'),
       supabase.from('listings').select('*').order('created_at', { ascending: false }),
       supabase.from('vendor_services').select('*').order('created_at', { ascending: false }),
     ]);
 
-    for (const res of [campusesRes, postsRes, commentsRes, listingsRes, vendorsRes]) {
+    for (const res of [campusesRes, collegesRes, postsRes, commentsRes, listingsRes, vendorsRes]) {
       if (res.error) {
         setError(res.error.message);
         setLoading(false);
@@ -173,6 +176,13 @@ export function useStore() {
     }));
 
     setCampuses(mappedCampuses);
+    setColleges((collegesRes.data as DBCollege[]).map((c) => ({
+      id: c.id,
+      campusId: c.campus_id,
+      name: c.name,
+      kind: c.kind,
+      nearbyNote: c.nearby_note,
+    })));
     setPosts((postsRes.data as DBPost[]).map((p) => mapPost(p, commentsByPost.get(p.id) ?? [])));
     setListings((listingsRes.data as DBListing[]).map(mapListing));
     setVendors((vendorsRes.data as DBVendor[]).map(mapVendor));
@@ -319,7 +329,7 @@ export function useStore() {
   }, []);
 
   return {
-    campuses, posts, listings, vendors, verified, campusId, loading, error,
+    campuses, colleges, posts, listings, vendors, verified, campusId, loading, error,
     setVerified, setCampusId, refresh,
     addPost, vote, verifyPost, addComment,
     addListing, addVendorService, approveVendorService,

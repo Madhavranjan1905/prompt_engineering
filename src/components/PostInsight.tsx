@@ -1,15 +1,7 @@
 import { useState } from 'react';
 import { CheckCircle2, ImagePlus, Send, Video } from 'lucide-react';
-import {
-  CATEGORIES,
-  CAMPUSES,
-  GRADIENTS,
-  SPOT_TAGS,
-  uid,
-  type Category,
-  type CampusId,
-  type Post,
-} from '../data';
+import { CATEGORIES, GRADIENTS, SPOT_TAGS, type Category } from '../data';
+import type { Post } from '../types';
 import { CategoryTag, CATEGORY_STYLES } from './ui';
 import type { Store } from '../useStore';
 
@@ -24,18 +16,18 @@ const PRESET_THUMBS = [
 
 export function PostInsight({ store }: { store: Store }) {
   const [category, setCategory] = useState<Category>('Budget Eats');
-  const [campusId, setCampusId] = useState<CampusId>(store.campusId);
+  const [campusId, setCampusId] = useState(store.campusId);
   const [zone, setZone] = useState('');
   const [title, setTitle] = useState('');
   const [price, setPrice] = useState('');
   const [mediaType, setMediaType] = useState<'Image' | 'Video'>('Image');
   const [mediaUrl, setMediaUrl] = useState('');
-  const [thumb, setThumb] = useState('sky');
   const [mediaCaption, setMediaCaption] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [notes, setNotes] = useState('');
   const [pros, setPros] = useState('');
   const [cons, setCons] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState<Post | null>(null);
 
   const toggleTag = (t: string) =>
@@ -43,18 +35,17 @@ export function PostInsight({ store }: { store: Store }) {
 
   const valid = title.trim().length > 5 && zone.trim() && price.trim() && notes.trim().length > 10;
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!valid) return;
-    const post: Post = {
-      id: uid('post'),
+    if (!valid || submitting) return;
+    setSubmitting(true);
+    const created = await store.addPost({
       title: title.trim(),
       category,
       campusId,
       zone: zone.trim(),
       price: price.trim().startsWith('₹') ? price.trim() : `₹${price.trim()}`,
       mediaType,
-      mediaTint: thumb,
       mediaCaption: mediaCaption.trim() || (mediaType === 'Video' ? 'Video preview' : 'Photo preview'),
       mediaUrl: mediaUrl.trim() || undefined,
       author: store.verified ? 'You (ID verified)' : 'You',
@@ -68,11 +59,10 @@ export function PostInsight({ store }: { store: Store }) {
       pros: pros.split('\n').map((s) => s.trim()).filter(Boolean),
       cons: cons.split('\n').map((s) => s.trim()).filter(Boolean),
       tags,
-      comments: [],
-      createdAt: Date.now(),
-    };
-    store.addPost(post);
-    setSubmitted(post);
+    });
+    setSubmitting(false);
+    if (!created) return;
+    setSubmitted(created);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -87,7 +77,13 @@ export function PostInsight({ store }: { store: Store }) {
             appears at the top of your Discover feed — verify it as a fellow student to complete the loop.
           </p>
           <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-            <button className="btn-primary" onClick={() => store.verifyPost(submitted.id)}>
+            <button
+              className="btn-primary"
+              onClick={() => {
+                store.verifyPost(submitted.id);
+                setSubmitted({ ...submitted, pending: false, peerVerified: true, upvotes: submitted.upvotes + 1 });
+              }}
+            >
               Verify as Fellow Student
             </button>
             <button
@@ -142,8 +138,8 @@ export function PostInsight({ store }: { store: Store }) {
           </div>
           <div>
             <label className="label">Campus</label>
-            <select value={campusId} onChange={(e) => setCampusId(e.target.value as CampusId)} className="field">
-              {CAMPUSES.map((c) => (
+            <select value={campusId} onChange={(e) => setCampusId(e.target.value)} className="field">
+              {store.campuses.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name} — {c.city}
                 </option>
@@ -220,25 +216,12 @@ export function PostInsight({ store }: { store: Store }) {
         </div>
 
         <div>
-          <label className="label">Or pick a preset thumbnail</label>
-          <div className="flex flex-wrap gap-2">
-            {PRESET_THUMBS.map((t) => (
-              <button
-                type="button"
-                key={t.key}
-                onClick={() => setThumb(t.key)}
-                className={`h-14 w-20 overflow-hidden rounded-xl bg-gradient-to-br ${GRADIENTS[t.key]} ring-offset-2 transition ${
-                  thumb === t.key ? 'ring-2 ring-brand-500' : 'opacity-70 hover:opacity-100'
-                }`}
-                title={t.label}
-              />
-            ))}
-          </div>
+          <label className="label">Preview caption</label>
           <input
             value={mediaCaption}
             onChange={(e) => setMediaCaption(e.target.value)}
             placeholder="Caption for the preview (e.g. 'Room tour: single room with balcony')"
-            className="field mt-2"
+            className="field"
           />
         </div>
 
@@ -270,8 +253,8 @@ export function PostInsight({ store }: { store: Store }) {
               ? 'Your Student ID Verified badge will be attached automatically.'
               : 'Tip: turn on Student Verification in the header for extra peer-trust weight.'}
           </p>
-          <button type="submit" disabled={!valid} className="btn-primary">
-            <Send size={15} /> Post insight
+          <button type="submit" disabled={!valid || submitting} className="btn-primary">
+            <Send size={15} /> {submitting ? 'Posting…' : 'Post insight'}
           </button>
         </div>
       </form>

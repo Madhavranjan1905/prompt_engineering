@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { BedDouble, Gauge, IndianRupee, MapPin, Search, Sun, Wind } from 'lucide-react';
-import type { Listing } from '../data';
+import { BedDouble, Gauge, IndianRupee, ListPlus, MapPin, Search, Sun, Wind } from 'lucide-react';
+import type { Listing } from '../types';
 import { MediaPreview, FeaturedBadge, Stars } from './ui';
 import type { Store } from '../useStore';
 
@@ -14,6 +14,7 @@ export function Hostels({ store }: { store: Store }) {
   const [minVent, setMinVent] = useState(1);
   const [minQuiet, setMinQuiet] = useState(1);
   const [q, setQ] = useState('');
+  const [showAdd, setShowAdd] = useState(false);
 
   const listings = useMemo(() => {
     return store.listings
@@ -41,13 +42,20 @@ export function Hostels({ store }: { store: Store }) {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6">
-      <div className="mb-6">
-        <h1 className="text-2xl font-extrabold sm:text-3xl">Hostels & PGs, room by room</h1>
-        <p className="mt-1 max-w-2xl text-sm text-ink-500">
-          The specs brochures skip: real Wi-Fi speed, ventilation & daylight, noise levels, curfew rules
-          and actual deposit terms — all peer-verified by students living there.
-        </p>
+      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="text-2xl font-extrabold sm:text-3xl">Hostels & PGs, room by room</h1>
+          <p className="mt-1 max-w-2xl text-sm text-ink-500">
+            The specs brochures skip: real Wi-Fi speed, ventilation & daylight, noise levels, curfew rules
+            and actual deposit terms — all peer-verified by students living there.
+          </p>
+        </div>
+        <button onClick={() => setShowAdd((v) => !v)} className="btn-primary shrink-0">
+          <ListPlus size={16} /> {showAdd ? 'Close form' : 'List your PG / Hostel'}
+        </button>
       </div>
+
+      {showAdd && <AddListingForm store={store} onDone={() => setShowAdd(false)} />}
 
       <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
         {/* Filters */}
@@ -171,6 +179,172 @@ function ScoreFilter({
         className="w-full accent-brand-600"
       />
     </div>
+  );
+}
+
+function AddListingForm({ store, onDone }: { store: Store; onDone: () => void }) {
+  const [name, setName] = useState('');
+  const [campusId, setCampusId] = useState(store.campusId);
+  const [zone, setZone] = useState('');
+  const [occupancy, setOccupancy] = useState<'Single' | 'Double' | 'Triple'>('Double');
+  const [rent, setRent] = useState('9500');
+  const [deposit, setDeposit] = useState('9500');
+  const [gender, setGender] = useState('Co-ed');
+  const [wifiMbps, setWifiMbps] = useState('10');
+  const [wifiUptime, setWifiUptime] = useState('');
+  const [ventilation, setVentilation] = useState(3);
+  const [daylight, setDaylight] = useState(3);
+  const [quiet, setQuiet] = useState(3);
+  const [safety, setSafety] = useState(3);
+  const [curfew, setCurfew] = useState('');
+  const [food, setFood] = useState('');
+  const [noiseNote, setNoiseNote] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  const valid = name.trim().length > 2 && zone.trim() && Number(rent) > 0;
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!valid || saving) return;
+    setSaving(true);
+    const created = await store.addListing({
+      name: name.trim(),
+      campusId,
+      zone: zone.trim(),
+      occupancy,
+      rent: Number(rent),
+      deposit: Number(deposit) || 0,
+      gender,
+      wifiMbps: Number(wifiMbps) || 0,
+      wifiUptime: wifiUptime.trim() || 'uptime not verified yet',
+      ventilation,
+      daylight,
+      quiet,
+      safety,
+      curfew: curfew.trim() || 'Flexible',
+      food: food.trim() || 'No food',
+      noiseNote: noiseNote.trim() || 'No noise notes yet',
+      imageUrl: imageUrl.trim() || undefined,
+      tags: [],
+    });
+    setSaving(false);
+    if (!created) return;
+    setSaved(true);
+  };
+
+  if (saved) {
+    return (
+      <div className="card animate-popIn mb-6 p-6 text-center">
+        <p className="font-extrabold text-mint-600">Listing added to {store.campuses.find((c) => c.id === campusId)?.name}.</p>
+        <p className="mt-1 text-sm text-ink-500">
+          Your listing is live in the explorer below. Fellow students can now rate its Wi-Fi, safety and
+          quiet scores from their own stays.
+        </p>
+        <div className="mt-4 flex justify-center gap-3">
+          <button className="btn-primary" onClick={onDone}>Browse listings</button>
+          <button className="btn-ghost" onClick={() => { setSaved(false); setName(''); setZone(''); }}>Add another</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} className="card mb-6 space-y-5 p-5 sm:p-7">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className="label">PG / Hostel name</label>
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Sharma Boys PG" className="field" />
+        </div>
+        <div>
+          <label className="label">Campus zone</label>
+          <select value={campusId} onChange={(e) => setCampusId(e.target.value)} className="field">
+            {store.campuses.map((c) => (
+              <option key={c.id} value={c.id}>{c.name} — {c.city}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className="label">Exact area / zone</label>
+          <input value={zone} onChange={(e) => setZone(e.target.value)} placeholder="e.g. 5th Block, Bengaluru" className="field" />
+        </div>
+        <div>
+          <label className="label">Gender policy</label>
+          <select value={gender} onChange={(e) => setGender(e.target.value)} className="field">
+            {['Boys', 'Girls', 'Co-ed', 'Co-ed (separate wings)'].map((g) => (
+              <option key={g} value={g}>{g}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div>
+          <label className="label">Occupancy</label>
+          <select value={occupancy} onChange={(e) => setOccupancy(e.target.value as 'Single' | 'Double' | 'Triple')} className="field">
+            {['Single', 'Double', 'Triple'].map((o) => <option key={o} value={o}>{o}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="label">Rent (₹/mo)</label>
+          <input type="number" min={0} value={rent} onChange={(e) => setRent(e.target.value)} className="field" />
+        </div>
+        <div>
+          <label className="label">Deposit (₹)</label>
+          <input type="number" min={0} value={deposit} onChange={(e) => setDeposit(e.target.value)} className="field" />
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className="label">Wi-Fi speed (Mbps)</label>
+          <input type="number" min={0} value={wifiMbps} onChange={(e) => setWifiMbps(e.target.value)} className="field" />
+        </div>
+        <div>
+          <label className="label">Wi-Fi uptime note</label>
+          <input value={wifiUptime} onChange={(e) => setWifiUptime(e.target.value)} placeholder="e.g. 95% uptime, stable for late-night calls" className="field" />
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <ScoreFilter label="Ventilation" icon="🪟" value={ventilation} onChange={setVentilation} />
+        <ScoreFilter label="Natural daylight" icon="☀️" value={daylight} onChange={setDaylight} />
+        <ScoreFilter label="Quiet / study environment" icon="🤫" value={quiet} onChange={setQuiet} />
+        <ScoreFilter label="Safety (as experienced)" icon="🛡" value={safety} onChange={setSafety} />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className="label">Curfew rule</label>
+          <input value={curfew} onChange={(e) => setCurfew(e.target.value)} placeholder="e.g. 10 PM, flexible with notice" className="field" />
+        </div>
+        <div>
+          <label className="label">Food / mess</label>
+          <input value={food} onChange={(e) => setFood(e.target.value)} placeholder="e.g. Mess included, 3 meals" className="field" />
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className="label">Noise note</label>
+          <input value={noiseNote} onChange={(e) => setNoiseNote(e.target.value)} placeholder="e.g. Quiet lane, temple bells at 6 AM" className="field" />
+        </div>
+        <div>
+          <label className="label">Room photo URL (optional)</label>
+          <input value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://…" className="field" />
+        </div>
+      </div>
+
+      <div className="flex justify-end border-t border-slate-100 pt-5">
+        <button type="submit" disabled={!valid || saving} className="btn-primary">
+          <ListPlus size={15} /> {saving ? 'Adding…' : 'Add listing'}
+        </button>
+      </div>
+    </form>
   );
 }
 

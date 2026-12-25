@@ -163,6 +163,28 @@ export function Discover({ store }: { store: Store }) {
         </div>
       </div>
 
+      {/* Colleges near this campus zone */}
+      {store.colleges.some((c) => c.campusId === store.campusId) && (
+        <div className="mb-6">
+          <h2 className="mb-2 text-sm font-extrabold text-ink-500">Colleges in and around this zone</h2>
+          <div className="flex flex-wrap gap-2">
+            {store.colleges
+              .filter((c) => c.campusId === store.campusId)
+              .map((c) => (
+                <span
+                  key={c.id}
+                  className="chip border border-slate-200 bg-white text-ink-700"
+                  title={c.nearbyNote}
+                >
+                  <GraduationCap size={12} className="text-brand-600" />
+                  {c.name}
+                  <span className="font-medium text-ink-400">· {c.kind}</span>
+                </span>
+              ))}
+          </div>
+        </div>
+      )}
+
       {/* Cards */}
       {filtered.length === 0 ? (
         <div className="card grid place-items-center p-14 text-center">

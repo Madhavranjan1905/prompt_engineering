@@ -5,7 +5,6 @@ import { Hostels } from './components/Hostels';
 import { PostInsight } from './components/PostInsight';
 import { Vendors } from './components/Vendors';
 import { useStore } from './useStore';
-import { CAMPUSES } from './data';
 
 function App() {
   const store = useStore();
@@ -16,13 +15,14 @@ function App() {
     [store.posts, store.campusId]
   );
 
-  const campus = CAMPUSES.find((c) => c.id === store.campusId)!;
+  const campus = store.campuses.find((c) => c.id === store.campusId) ?? store.campuses[0];
 
   return (
     <div className="min-h-screen">
       <Header
+        campuses={store.campuses}
         campusId={store.campusId}
-        onCampus={store.setCampus}
+        onCampus={store.setCampusId}
         verified={store.verified}
         onVerified={store.setVerified}
         view={view}
@@ -30,11 +30,27 @@ function App() {
         pendingCount={pendingCount}
       />
 
+      {store.error && (
+        <div className="mx-auto mt-4 max-w-7xl px-4">
+          <div className="rounded-2xl border border-rose2-500/40 bg-rose2-100 p-4 text-sm font-semibold text-rose2-500">
+            Could not reach the server — showing saved data. ({store.error})
+          </div>
+        </div>
+      )}
+
       <main>
-        {view === 'discover' && <Discover store={store} />}
-        {view === 'hostels' && <Hostels store={store} />}
-        {view === 'post' && <PostInsight store={store} />}
-        {view === 'vendors' && <Vendors />}
+        {store.loading ? (
+          <div className="mx-auto max-w-7xl px-4 py-20 text-center text-sm font-semibold text-ink-400">
+            Loading campus guide…
+          </div>
+        ) : (
+          <>
+            {view === 'discover' && <Discover store={store} />}
+            {view === 'hostels' && <Hostels store={store} />}
+            {view === 'post' && <PostInsight store={store} />}
+            {view === 'vendors' && <Vendors store={store} />}
+          </>
+        )}
       </main>
 
       <footer className="mt-10 border-t border-slate-200 bg-white">
@@ -44,11 +60,11 @@ function App() {
               Uni<span className="text-brand-600">-Local</span>
             </p>
             <p className="text-xs text-ink-400">
-              Student Guide Beyond Campus · {campus.name}, {campus.city} · demo data, saved in your browser
+              Student Guide Beyond Campus{campus ? ` · ${campus.name}, ${campus.city}` : ''} · live community data
             </p>
           </div>
-          <button onClick={store.resetDemo} className="btn-ghost text-xs">
-            Reset demo data
+          <button onClick={store.refresh} className="btn-ghost text-xs">
+            Refresh data
           </button>
         </div>
       </footer>
