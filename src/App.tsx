@@ -4,6 +4,8 @@ import { Discover } from './components/Discover';
 import { Hostels } from './components/Hostels';
 import { PostInsight } from './components/PostInsight';
 import { Vendors } from './components/Vendors';
+import { AuthBar } from './components/AuthBar';
+import { Zones } from './components/Zones';
 import { useStore } from './useStore';
 
 function App() {
@@ -30,10 +32,12 @@ function App() {
         pendingCount={pendingCount}
       />
 
+      <AuthBar store={store} />
+
       {store.error && (
         <div className="mx-auto mt-4 max-w-7xl px-4">
           <div className="rounded-2xl border border-rose2-500/40 bg-rose2-100 p-4 text-sm font-semibold text-rose2-500">
-            Could not reach the server — showing saved data. ({store.error})
+            Something went wrong: {store.error}
           </div>
         </div>
       )}
@@ -45,7 +49,7 @@ function App() {
           </div>
         ) : (
           <>
-            {view === 'discover' && <Discover store={store} />}
+            {view === 'discover' && <><Discover store={store} /><Zones store={store} /></>}
             {view === 'hostels' && <Hostels store={store} />}
             {view === 'post' && <PostInsight store={store} />}
             {view === 'vendors' && <Vendors store={store} />}

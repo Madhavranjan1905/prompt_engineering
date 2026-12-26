@@ -5,6 +5,7 @@ export interface Campus {
   name: string;
   city: string;
   blurb: string;
+  status?: string;
 }
 
 export interface College {
@@ -23,6 +24,7 @@ export interface Comment {
 }
 
 export interface Post {
+  comments: Comment[];
   id: string;
   title: string;
   category: Category;
@@ -30,7 +32,7 @@ export interface Post {
   zone: string;
   price: string;
   mediaType: 'Image' | 'Video';
-  mediaUrl?: string | null;
+  mediaUrl?: string;
   mediaCaption: string;
   author: string;
   verifiedAuthor: boolean;
@@ -39,7 +41,7 @@ export interface Post {
   upvotes: number;
   helpful: number;
   outdated: number;
-  featured?: boolean | null;
+  featured?: boolean;
   notes: string;
   pros: string[];
   cons: string[];
@@ -65,9 +67,10 @@ export interface Listing {
   curfew: string;
   food: string;
   noiseNote: string;
-  featured?: boolean | null;
-  imageUrl?: string | null;
+  featured?: boolean;
+  imageUrl?: string;
   gradient: string;
+  status: 'pending' | 'approved';
   tags: string[];
   createdAt: number;
 }

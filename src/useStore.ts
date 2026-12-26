@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './lib/supabase';
-import type { Campus, College, Listing, Post, VendorService, VendorPlan } from './types';
+import type { Campus, College, Comment, Listing, Post, VendorService, VendorPlan } from './types';
 import type { Category } from './data';
 
 type DBPost = {
@@ -49,11 +49,12 @@ type DBListing = {
   featured: boolean;
   image_url: string | null;
   gradient: string;
+  status: string;
   tags: string[];
   created_at: string;
 };
 
-type DBCampus = { id: string; name: string; city: string; blurb: string; sort_order: number };
+type DBCampus = { id: string; name: string; city: string; blurb: string; sort_order: number; status?: string };
 type DBCollege = { id: string; campus_id: string; name: string; kind: string; nearby_note: string };
 type DBVendor = {
   id: string;
@@ -77,7 +78,7 @@ export const mapPost = (r: DBPost, comments: Comment[] = []): Post => ({
   zone: r.zone,
   price: r.price,
   mediaType: r.media_type === 'Video' ? 'Video' : 'Image',
-  mediaUrl: r.media_url,
+  mediaUrl: r.media_url ?? undefined,
   mediaCaption: r.media_caption,
   author: r.author,
   verifiedAuthor: r.verified_author,
@@ -114,8 +115,9 @@ export const mapListing = (r: DBListing): Listing => ({
   food: r.food,
   noiseNote: r.noise_note,
   featured: r.featured,
-  imageUrl: r.image_url,
+  imageUrl: r.image_url ?? undefined,
   gradient: r.gradient,
+  status: r.status === 'approved' ? 'approved' : 'pending',
   tags: r.tags ?? [],
   createdAt: new Date(r.created_at).getTime(),
 });
@@ -145,6 +147,9 @@ export function useStore() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+
   const refresh = useCallback(async () => {
     setError(null);
     const [campusesRes, collegesRes, postsRes, commentsRes, listingsRes, vendorsRes] = await Promise.all([
@@ -172,7 +177,7 @@ export function useStore() {
     }
 
     const mappedCampuses: Campus[] = (campusesRes.data as DBCampus[]).map((c) => ({
-      id: c.id, name: c.name, city: c.city, blurb: c.blurb,
+      id: c.id, name: c.name, city: c.city, blurb: c.blurb, status: c.status,
     }));
 
     setCampuses(mappedCampuses);
@@ -191,6 +196,16 @@ export function useStore() {
 
   useEffect(() => {
     refresh();
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUserEmail(session?.user.email ?? null);
+      // Deferred: calling Supabase inside this callback can deadlock
+      setTimeout(async () => {
+        const res = session ? await supabase.rpc('is_admin') : null;
+        setIsAdmin(res?.data === true);
+        refresh();
+      }, 0);
+    });
+    return () => data.subscription.unsubscribe();
   }, [refresh]);
 
   useEffect(() => {
@@ -199,6 +214,8 @@ export function useStore() {
   }, [campuses, campusId]);
 
   const addPost = useCallback(async (post: Omit<Post, 'id' | 'createdAt' | 'comments'>) => {
+    const { data: auth } = await supabase.auth.getSession();
+    if (!auth.session) { setError('Sign in to post an insight.'); return null; }
     const { data, error: err } = await supabase
       .from('posts')
       .insert({
@@ -211,7 +228,7 @@ export function useStore() {
         media_url: post.mediaUrl || null,
         media_caption: post.mediaCaption,
         author: post.author,
-        verified_author: post.verifiedAuthor,
+        verified_author: false,
         peer_verified: post.peerVerified,
         pending: post.pending,
         notes: post.notes,
@@ -328,11 +345,18 @@ export function useStore() {
     if (err) setError(err.message);
   }, []);
 
+  const approveListing = useCallback(async (id: string) => {
+    const { error: err } = await supabase.from('listings').update({ status: 'approved' }).eq('id', id);
+    if (err) { setError(err.message); return; }
+    setListings((prev) => prev.map((l) => (l.id === id ? { ...l, status: 'approved' as const } : l)));
+  }, []);
+
   return {
     campuses, colleges, posts, listings, vendors, verified, campusId, loading, error,
     setVerified, setCampusId, refresh,
     addPost, vote, verifyPost, addComment,
-    addListing, addVendorService, approveVendorService,
+    userEmail, isAdmin,
+    addListing, addVendorService, approveVendorService, approveListing,
   };
 }
 

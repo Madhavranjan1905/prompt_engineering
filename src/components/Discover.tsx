@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   ArrowDownWideNarrow,
   ChevronDown,
+  GraduationCap,
   IndianRupee,
   MapPin,
   MessageSquare,
@@ -305,12 +306,12 @@ function DetailModal({ post, store, onClose }: { post: Post; store: Store; onClo
             ))}
           </div>
 
-          {fresh.pending && (
+          {fresh.pending && store.isAdmin && (
             <button
               onClick={() => store.verifyPost(fresh.id)}
               className="btn-primary mt-4 w-full bg-mint-500 hover:bg-mint-600"
             >
-              Verify as Fellow Student (unlock in Discover)
+              Verify this post
             </button>
           )}
 

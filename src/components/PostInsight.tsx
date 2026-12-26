@@ -74,18 +74,20 @@ export function PostInsight({ store }: { store: Store }) {
           <h2 className="mt-4 text-2xl font-extrabold">Insight posted!</h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-ink-500">
             "{submitted.title}" is now live with a <strong>Pending Peer Verification</strong> badge. It
-            appears at the top of your Discover feed — verify it as a fellow student to complete the loop.
+            stays marked as pending until an admin verifies it.
           </p>
           <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-            <button
-              className="btn-primary"
-              onClick={() => {
-                store.verifyPost(submitted.id);
-                setSubmitted({ ...submitted, pending: false, peerVerified: true, upvotes: submitted.upvotes + 1 });
-              }}
-            >
-              Verify as Fellow Student
-            </button>
+            {store.isAdmin && submitted.pending && (
+              <button
+                className="btn-primary"
+                onClick={() => {
+                  store.verifyPost(submitted.id);
+                  setSubmitted({ ...submitted, pending: false, peerVerified: true, upvotes: submitted.upvotes + 1 });
+                }}
+              >
+                Verify this post
+              </button>
+            )}
             <button
               className="btn-ghost"
               onClick={() => {

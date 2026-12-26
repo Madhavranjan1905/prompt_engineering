@@ -98,7 +98,7 @@ export function Vendors({ store }: { store: Store }) {
       <h2 className="mt-10 scroll-mt-32 text-2xl font-extrabold">Services in this campus zone</h2>
       <p className="mt-1 text-sm text-ink-500">
         Every business below listed itself through this page. "Pending" entries go live for students
-        once the Uni-Local team approves them.
+        once a Uni-Local admin verifies them.
       </p>
       {zoneVendors.length === 0 ? (
         <div className="card mt-5 grid place-items-center p-10 text-center">
@@ -119,6 +119,9 @@ export function Vendors({ store }: { store: Store }) {
                 )}
               </div>
               <h3 className="mt-3 leading-snug">{v.businessName}</h3>
+              {v.status === 'pending' && store.isAdmin && (
+                <button className="btn-primary mt-3" onClick={() => store.approveVendorService(v.id)}>Verify this vendor</button>
+              )}
               {v.offerTitle && <p className="mt-0.5 text-xs font-bold text-brand-700">{v.offerTitle}</p>}
               {v.offerDetail && <p className="mt-1.5 text-sm leading-relaxed text-ink-500">{v.offerDetail}</p>}
               <p className="mt-3 flex items-center gap-1 text-xs font-semibold text-ink-400">📍 {v.zone || 'Campus zone'}</p>
@@ -273,7 +276,7 @@ function VendorForm({ store, onDone }: { store: Store; onDone: () => void }) {
         <p className="mt-3 font-extrabold">Application received.</p>
         <p className="mx-auto mt-1 max-w-md text-sm text-ink-500">
           {businessName.trim()} is now in the "Services in this campus zone" directory below with a
-          <strong> Pending approval</strong> badge. The Uni-Local team reviews and approves new vendors,
+          <strong> Pending approval</strong> badge. A Uni-Local admin will review it,
           after which your offer goes live to students.
         </p>
         <div className="mt-4 flex justify-center gap-3">

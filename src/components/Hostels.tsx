@@ -143,7 +143,7 @@ export function Hostels({ store }: { store: Store }) {
           ) : (
             <div className="grid gap-5 sm:grid-cols-2">
               {listings.map((l) => (
-                <ListingCard key={l.id} l={l} />
+                <ListingCard key={l.id} l={l} canVerify={store.isAdmin} onVerify={store.approveListing} />
               ))}
             </div>
           )}
@@ -348,7 +348,7 @@ function AddListingForm({ store, onDone }: { store: Store; onDone: () => void })
   );
 }
 
-function ListingCard({ l }: { l: Listing }) {
+function ListingCard({ l, canVerify, onVerify }: { l: Listing; canVerify: boolean; onVerify: (id: string) => void }) {
   return (
     <article className="card overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-pop">
       <MediaPreview
@@ -412,6 +412,15 @@ function ListingCard({ l }: { l: Listing }) {
             <span key={t} className="chip bg-lav-100 text-[#5b46a8]">{t}</span>
           ))}
         </div>
+      </div>
+      <div className="border-t border-slate-100 p-4">
+        {l.status === 'approved' ? (
+          <span className="chip bg-mint-100 text-mint-600">Verified listing</span>
+        ) : canVerify ? (
+          <button className="btn-primary w-full" onClick={() => onVerify(l.id)}>Verify this listing</button>
+        ) : (
+          <span className="chip bg-amber2-100 text-amber2-500">Pending admin verification</span>
+        )}
       </div>
     </article>
   );
